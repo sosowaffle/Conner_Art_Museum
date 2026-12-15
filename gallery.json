@@ -1,7 +1,39 @@
 {
   "demo": false,
-  "updatedAt": "2026-12-14T06:25:52.926734+00:00",
+  "updatedAt": "2026-12-15T02:20:05.799701+00:00",
   "artworks": [
+    {
+      "id": "1535642301907345448-1581933252644704266-1581933252338253906",
+      "title": "동물과도 가능한 와프리",
+      "description": "",
+      "authorId": "corner",
+      "authorName": "심심한 코너",
+      "uploaderId": "397722270891769858",
+      "uploaderName": "Connor",
+      "category": "corner-art",
+      "channelName": "코너의_미술관",
+      "createdAt": "2026-12-14T07:17:58.329000+00:00",
+      "mediaType": "image",
+      "media": "assets/artworks/1535642301907345448-1581933252644704266-1581933252338253906.png",
+      "image": "assets/artworks/1535642301907345448-1581933252644704266-1581933252338253906.png",
+      "messageUrl": ""
+    },
+    {
+      "id": "1535642301907345448-1581927043476492410-1581927043115786351",
+      "title": "은궁전 코너",
+      "description": "",
+      "authorId": "corner",
+      "authorName": "심심한 코너",
+      "uploaderId": "397722270891769858",
+      "uploaderName": "Connor",
+      "category": "corner-art",
+      "channelName": "코너의_미술관",
+      "createdAt": "2026-12-14T06:53:17.948000+00:00",
+      "mediaType": "image",
+      "media": "assets/artworks/1535642301907345448-1581927043476492410-1581927043115786351.png",
+      "image": "assets/artworks/1535642301907345448-1581927043476492410-1581927043115786351.png",
+      "messageUrl": ""
+    },
     {
       "id": "1535645389041049630-1581875479076667524-1581875478703116328",
       "title": "축하드립니다 와플님~",
