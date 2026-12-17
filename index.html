@@ -247,6 +247,24 @@
     .mini-stat strong{display:block;font-size:20px;color:var(--gold)}
     .mini-stat span{display:block;margin-top:4px;color:var(--sub);font-size:12px}
     .comic-reader-shell{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+    .comic-reader-shell.all-mode{grid-template-columns:minmax(0,1fr)}
+    .comic-reader-shell.all-mode .comic-side{display:none}
+    .comic-stage [hidden]{display:none!important}
+    .comic-mode-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .comic-mode-buttons button.active{border-color:var(--gold);color:var(--gold);background:rgba(213,193,154,.12)}
+    .comic-all-page{margin:0 auto 22px;max-width:1000px;border-bottom:1px solid #9f9585;padding-bottom:20px}
+    .comic-all-page:last-child{border-bottom:0}
+    .comic-all-page .comic-page-title{margin:0;padding:10px 14px;background:#302b26;color:#f1ede6;border-radius:8px 8px 0 0;font-size:14px;font-weight:700}
+    .comic-all-page img{display:block;max-width:100%;width:auto;height:auto;margin:auto;background:#dad2c5}
+    .comic-all-page video{display:block;max-width:100%;width:auto;height:auto;margin:auto;background:#111}
+    .comic-all-page .comic-page-caption{padding:8px 12px;background:#eee6d9;color:#51483d;font-size:12px}
+    .comic-stage.fit-whole .comic-all-page img{max-height:calc(72vh - 80px);object-fit:contain}
+    .comic-stage-shell:fullscreen .comic-stage.fit-whole .comic-all-page img,.comic-stage-shell.comic-fullscreen-fallback .comic-stage.fit-whole .comic-all-page img{max-height:calc(100dvh - 170px)}
+    .artist-room-selector{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0 18px}
+    .artist-room-selector label{color:var(--sub);font-size:13px;font-weight:700}
+    .artist-room-selector select{min-width:220px;max-width:min(100%,440px);flex:1;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:11px 12px}
+    .artist-room-selector .hint{color:var(--sub);font-size:12px}
+
     .comic-side,.comic-stage-shell{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:16px}
     .comic-label{display:block;margin-bottom:8px;color:var(--sub);font-size:13px}
     .comic-side select{width:100%;margin-bottom:12px}
@@ -389,7 +407,11 @@
         <div>
           <div class="eyebrow">05 / COMIC READER</div>
           <h2>만화 전용 뷰어</h2>
-          <p>세로로 긴 만화를 회차 순서대로 읽을 수 있는 전용 뷰어입니다. 기본으로 ‘코너의 만화’ 채널 작품을 표시합니다.</p>
+          <p>‘코너의 만화’ 채널에 등록된 작품을 한 페이지에서 끝까지 이어서 읽어 보세요. 필요하면 회차별 감상 모드로도 전환할 수 있습니다.</p>
+          <div class="comic-mode-buttons" role="group" aria-label="만화 감상 모드">
+            <button type="button" class="btn active" id="comic-mode-all" aria-pressed="true">▤ 전체 만화 이어보기</button>
+            <button type="button" class="btn" id="comic-mode-single" aria-pressed="false">▣ 회차별 보기</button>
+          </div>
         </div>
         <div class="buttons">
           <button class="btn" id="comic-prev">← 이전 화</button>
@@ -397,7 +419,7 @@
           <button class="btn primary" id="comic-open" type="button">상세 보기로 열기</button>
         </div>
       </div>
-      <div class="comic-reader-shell">
+      <div class="comic-reader-shell all-mode" id="comic-reader-shell">
         <aside class="comic-side">
           <label class="comic-label" for="comic-select">회차 선택</label>
           <select id="comic-select"></select>
@@ -416,6 +438,7 @@
           <div id="comic-stage" class="comic-stage" tabindex="0" aria-label="만화 감상 화면. 마우스 휠로 아래로 이동할 수 있습니다.">
             <img id="comic-reader-image" hidden alt="" />
             <video id="comic-reader-video" hidden controls playsinline preload="metadata"></video>
+            <div id="comic-all-pages" class="comic-all-pages" aria-label="전체 만화를 연속해서 읽는 영역"></div>
           </div>
         </div>
       </div>
@@ -428,6 +451,11 @@
           <h2>작가 개인 전시실</h2>
           <p>선택한 작가가 직접 업로드한 작품만 모아서 볼 수 있는 개인 전시실입니다.</p>
         </div>
+      </div>
+      <div class="artist-room-selector">
+        <label for="artist-room-select">작가 선택</label>
+        <select id="artist-room-select" aria-label="전시할 업로드 작가 선택"></select>
+        <span class="hint">미술관에 작품을 올린 작가 전체가 목록에 표시됩니다.</span>
       </div>
       <div id="artist-room-tabs" class="artist-room-tabs"></div>
       <div class="artist-room-layout">
@@ -613,12 +641,16 @@
   const uploaderMatches=(a,choice)=>{
     if(choice==='all')return true;
     if(choice.startsWith('uid:')){
-      const c=CHARS.find(c=>c.uid===choice.slice(4));
-      return !!c && uploadedBy(a,c);
+      const uid=choice.slice(4);
+      const candidate=String(a.uploaderId||a.authorUserId||a.discordUserId||'');
+      if(candidate)return candidate===uid;
+      const known=CHARS.find(c=>c.uid===uid);
+      return !!known && uploadedBy(a,known);
     }
+    if(choice.startsWith('name:'))return author(a)===decodeURIComponent(choice.slice(5));
     return author(a)===choice;
   };
-  let artworks=[], wallArtworks=[], tags={}, overrides={}, localEdits={}, localTags={}, current=[], viewerList=[], viewerIndex=0, visibleCount=12, wallVisibleCount=28, wallLoading=false, suppressClick=false, favoriteIds=[], selectedArtistRoom='corner', selectedComicId='', specialArtworks=[];
+  let artworks=[], wallArtworks=[], tags={}, overrides={}, localEdits={}, localTags={}, current=[], viewerList=[], viewerIndex=0, visibleCount=12, wallVisibleCount=28, wallLoading=false, suppressClick=false, favoriteIds=[], selectedArtistRoom='uid:397722270891769858', selectedComicId='', specialArtworks=[];
 
   function loadLocalEdits(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'{}')}catch(_){return {}}}
   function saveLocalEdits(){localStorage.setItem(LS_KEY, JSON.stringify(localEdits))}
@@ -695,6 +727,7 @@
     return artworks.filter(a=>a.category==='corner-comics');
   }
   let comicFitWhole=false;
+  let comicMode='all';
   let comicFallbackFullscreen=false;
   function updateComicViewControls(){
     const active=document.fullscreenElement===$('comic-stage-shell') || comicFallbackFullscreen;
@@ -702,8 +735,8 @@
     $('comic-fit').textContent=comicFitWhole?'↕ 원본 크기 / 스크롤':'▣ 전체 이미지 맞춤';
     $('comic-fullscreen').setAttribute('aria-pressed',String(active));
     $('comic-fullscreen').textContent=active?'✕ 전체 화면 종료':'⛶ 전체 화면 보기';
-    $('comic-full-prev').hidden=!active;
-    $('comic-full-next').hidden=!active;
+    $('comic-full-prev').hidden=!active || comicMode==='all';
+    $('comic-full-next').hidden=!active || comicMode==='all';
     $('comic-stage').classList.toggle('fit-whole',comicFitWhole);
   }
   function leaveComicFallbackFullscreen(){
@@ -728,49 +761,112 @@
     document.body.style.overflow='hidden';
     updateComicViewControls();
   }
+  function setComicMode(mode){
+    if(mode!== 'all' && mode!=='single')return;
+    comicMode=mode;
+    const all=mode==='all';
+    $('comic-reader-shell').classList.toggle('all-mode',all);
+    $('comic-mode-all').classList.toggle('active',all);
+    $('comic-mode-single').classList.toggle('active',!all);
+    $('comic-mode-all').setAttribute('aria-pressed',String(all));
+    $('comic-mode-single').setAttribute('aria-pressed',String(!all));
+    $('comic-prev').hidden=all;
+    $('comic-next').hidden=all;
+    $('comic-open').hidden=all;
+    updateComicViewControls();
+    renderComicReader(false);
+    $('comic-stage').scrollTop=0;
+  }
   function renderComicReader(reset=false){
     const list=comicWorks();
     const select=$('comic-select');
     const stage=$('comic-stage');
     const img=$('comic-reader-image');
     const vid=$('comic-reader-video');
+    const allPages=$('comic-all-pages');
+    const previousScroll=stage.scrollTop;
     if(!list.length){
       select.innerHTML='<option>등록된 만화가 없습니다</option>';
       $('comic-episode-list').innerHTML='';
       $('comic-reader-status').textContent='코너의 만화 채널에 작품이 아직 없습니다.';
-      img.hidden=true; vid.hidden=true; return;
+      allPages.innerHTML=''; img.hidden=true; vid.hidden=true;
+      return;
     }
     if(reset || !list.some(a=>String(a.id)===String(selectedComicId))) selectedComicId=String(list[0].id);
+    const all=comicMode==='all';
     select.innerHTML=list.map((a,i)=>`<option value="${esc(a.id)}">${i+1}. ${esc(displayTitle(a))}</option>`).join('');
     select.value=selectedComicId;
     $('comic-episode-list').innerHTML=list.map((a,i)=>`<button type="button" class="comic-episode ${String(a.id)===String(selectedComicId)?'active':''}" data-comic-id="${esc(a.id)}"><strong>${i+1}. ${esc(displayTitle(a))}</strong><span>${esc(author(a))} · ${esc(fmtDate(a.createdAt))}</span></button>`).join('');
-    const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId)));
-    const currentComic=list[idx];
-    $('comic-reader-status').textContent=`${idx+1} / ${list.length}화 · 휠로 아래까지 읽을 수 있어요.`;
-    stage.scrollTop=0;
-    if(isVideo(currentComic)){
-      img.hidden=true; img.removeAttribute('src');
-      vid.hidden=false; vid.src=url(mediaPath(currentComic.media||currentComic.image));
-      const post=posterPath(currentComic.poster||currentComic.thumbnail); if(post) vid.poster=url(post); else vid.removeAttribute('poster');
-      vid.load();
+    img.hidden=true;
+    vid.pause();vid.hidden=true;vid.removeAttribute('src');vid.load();
+    if(all){
+      // Read every comic on one scrolling page without selecting episodes.
+      // Chronological order is used so the oldest upload appears first.
+      const chronological=[...list].reverse();
+      allPages.hidden=false;
+      allPages.innerHTML=chronological.map((a,i)=>{
+        const src=esc(url(mediaPath(a.media||a.image)));
+        const media=isVideo(a)
+          ? `<video preload="none" controls playsinline src="${src}" aria-label="${esc(displayTitle(a))}"></video>`
+          : `<img loading="lazy" decoding="async" src="${src}" alt="${esc(displayTitle(a))}">`;
+        return `<article class="comic-all-page" data-comic-page="${esc(a.id)}"><div class="comic-page-title">${i+1} / ${chronological.length} · ${esc(displayTitle(a))}</div>${media}<div class="comic-page-caption">${esc(author(a))} · ${esc(fmtDate(a.createdAt))}</div></article>`;
+      }).join('');
+      $('comic-reader-status').textContent=`전체 만화 ${chronological.length}개 · 스크롤로 처음부터 끝까지 이어보기`;
     }else{
-      vid.pause(); vid.hidden=true; vid.removeAttribute('src'); vid.load();
-      img.hidden=false; img.src=url(mediaPath(currentComic.media||currentComic.image)); img.alt=displayTitle(currentComic);
+      allPages.hidden=true;
+      allPages.innerHTML='';
+      const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId)));
+      const a=list[idx];
+      $('comic-reader-status').textContent=`${idx+1} / ${list.length}화 · 휠로 아래까지 읽을 수 있어요.`;
+      if(isVideo(a)){
+        vid.hidden=false;
+        vid.src=url(mediaPath(a.media||a.image));
+        const post=posterPath(a.poster||a.thumbnail); if(post)vid.poster=url(post); else vid.removeAttribute('poster');
+        vid.load();
+      }else{
+        img.hidden=false;img.src=url(mediaPath(a.media||a.image));img.alt=displayTitle(a);
+      }
     }
+    stage.scrollTop=reset?0:previousScroll;
     updateComicViewControls();
   }
-  function artistWorks(charId){
-    const c=CHARS.find(v=>v.id===charId); if(!c) return [];
-    return artworks.filter(a=>uploadedBy(a,c));
+  function artistOptions(){
+    const keys=new Map();
+    // Known three always appear first, even when they haven't uploaded yet.
+    CHARS.forEach(c=>keys.set(`uid:${c.uid}`,c.name));
+    for(const a of artworks){
+      const uid=String(a.uploaderId||a.authorUserId||a.discordUserId||'');
+      const name=author(a);
+      if(uid){
+        const key=`uid:${uid}`;
+        if(!keys.has(key))keys.set(key,name);
+      }else if(name && name!=='작성자 미상'){
+        const key=`name:${encodeURIComponent(name)}`;
+        if(!keys.has(key) && ![...keys.entries()].some(([k,v])=>k.startsWith('uid:')&&v===name))keys.set(key,name);
+      }
+    }
+    return [...keys.entries()];
   }
+  function artistRoomArtworks(choice){return artworks.filter(a=>uploaderMatches(a,choice));}
+  function artistWorks(choice){return artistRoomArtworks(choice);}
   function renderArtistRoom(){
-    $('artist-room-tabs').innerHTML=CHARS.map(c=>`<button type="button" class="artist-room-tab ${selectedArtistRoom===c.id?'active':''}" data-room-char="${esc(c.id)}">${c.symbol} ${esc(c.name)}</button>`).join('');
-    const c=CHARS.find(v=>v.id===selectedArtistRoom) || CHARS[0];
-    if(!c)return;
-    const list=artistWorks(c.id);
+    const choices=artistOptions();
+    if(!choices.some(([id])=>id===selectedArtistRoom))selectedArtistRoom=choices[0]?.[0] || '';
+    const selector=$('artist-room-select');
+    selector.innerHTML=choices.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+    selector.value=selectedArtistRoom;
+    $('artist-room-tabs').innerHTML=CHARS.map(c=>{
+      const id=`uid:${c.uid}`;
+      return `<button type="button" class="artist-room-tab ${selectedArtistRoom===id?'active':''}" data-room-char="${esc(id)}">${c.symbol} ${esc(c.name)}</button>`;
+    }).join('');
+    const c=CHARS.find(c=>`uid:${c.uid}`===selectedArtistRoom);
+    const chosenName=choices.find(([id])=>id===selectedArtistRoom)?.[1]||'작가';
+    const list=artistRoomArtworks(selectedArtistRoom);
     const halls=[...new Set(list.map(a=>a.category))];
-    $('artist-room-meta').innerHTML=`<div class="eyebrow">PERSONAL EXHIBITION</div><div class="artist-room-head">${avatarHTML(c)}<div><b>${esc(c.name)}</b><div class="sub">직접 업로드한 작품만 모아보는 전시실</div></div></div><div class="mini-stats"><div class="mini-stat"><strong>${list.length}</strong><span>총 업로드 작품</span></div><div class="mini-stat"><strong>${list.filter(isVideo).length}</strong><span>영상 작품</span></div><div class="mini-stat"><strong>${halls.length}</strong><span>참여 전시관</span></div><div class="mini-stat"><strong>${list.filter(a=>charsOf(a).includes(c.id)).length}</strong><span>${esc(c.name)} 등장 작품</span></div></div><div class="buttons"><button type="button" class="btn primary" data-room-filter="uid:${esc(c.uid)}">전체 작품 필터로 보기</button></div><div class="fav-note">최근 업로드순으로 12작품까지 표시됩니다.</div>`;
-    $('artist-room-grid').innerHTML=list.length ? list.slice(0,12).map(archiveCard).join('') : '<div class="empty">이 작가가 직접 업로드한 작품이 아직 없습니다.</div>';
+    const profile=c?avatarHTML(c):'<span class="artist-symbol" aria-hidden="true">🎨</span>';
+    const appearance=c?`<div class="mini-stat"><strong>${list.filter(a=>charsOf(a).includes(c.id)).length}</strong><span>해당 캐릭터 등장 작품</span></div>`:'';
+    $('artist-room-meta').innerHTML=`<div class="eyebrow">PERSONAL EXHIBITION</div><div class="artist-room-head">${profile}<div><b>${esc(chosenName)}</b><div class="sub">직접 업로드한 작품만 모아보는 전시실</div></div></div><div class="mini-stats"><div class="mini-stat"><strong>${list.length}</strong><span>총 업로드 작품</span></div><div class="mini-stat"><strong>${list.filter(isVideo).length}</strong><span>영상 작품</span></div><div class="mini-stat"><strong>${halls.length}</strong><span>참여 전시관</span></div>${appearance}</div><div class="buttons"><button type="button" class="btn primary" data-room-filter="${esc(selectedArtistRoom)}">전체 작품 필터로 보기</button></div><div class="fav-note">최신 작품 최대 12개를 표시합니다. 전체 목록은 위 버튼으로 볼 수 있어요.</div>`;
+    $('artist-room-grid').innerHTML=list.length?list.slice(0,12).map(archiveCard).join(''):'<div class="empty">이 작가가 직접 업로드한 작품이 아직 없습니다.</div>';
   }
   function renderFavorites(){
     const list=favoriteArtworks();
@@ -1352,7 +1448,7 @@
     $('artist-grid').addEventListener('click',e=>{
       const b=e.target.closest('[data-char]'); if(!b) return;
       const selected=CHARS.find(c=>c.id===b.dataset.char); if(!selected) return;
-      selectedArtistRoom=selected.id; renderArtistRoom();
+      selectedArtistRoom=`uid:${selected.uid}`; renderArtistRoom();
       $('search').value='';
       $('hall-filter').value='all';
       $('character-filter').value='all';
@@ -1363,8 +1459,11 @@
       $('archive').scrollIntoView({behavior:'smooth',block:'start'});
     });
     $('artist-room-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-room-char]'); if(!b) return; selectedArtistRoom=b.dataset.roomChar; renderArtistRoom(); });
-    $('comic-select').addEventListener('change',e=>{ selectedComicId=e.target.value; renderComicReader(); });
-    $('comic-episode-list').addEventListener('click',e=>{ const b=e.target.closest('[data-comic-id]'); if(!b) return; selectedComicId=b.dataset.comicId; renderComicReader(); });
+    $('artist-room-select').addEventListener('change',e=>{selectedArtistRoom=e.target.value;renderArtistRoom();});
+    $('comic-mode-all').addEventListener('click',()=>setComicMode('all'));
+    $('comic-mode-single').addEventListener('click',()=>setComicMode('single'));
+    $('comic-select').addEventListener('change',e=>{selectedComicId=e.target.value;setComicMode('single');});
+    $('comic-episode-list').addEventListener('click',e=>{ const b=e.target.closest('[data-comic-id]'); if(!b) return; selectedComicId=b.dataset.comicId; comicMode='single'; renderComicReader(true); });
     $('comic-prev').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx-1+list.length)%list.length].id); renderComicReader(); });
     $('comic-next').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx+1)%list.length].id); renderComicReader(); });
     $('comic-open').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; openLightbox(list,selectedComicId); });
