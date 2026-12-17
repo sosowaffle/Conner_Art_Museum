@@ -129,6 +129,18 @@
     .info-panel h3{margin:4px 0 8px;font:600 clamp(28px,3vw,42px)/1.18 var(--serif)}
     .info-panel .meta{color:var(--sub);font-size:13px;white-space:pre-line}
     .info-panel .desc{color:var(--sub);margin-top:12px;white-space:pre-wrap}
+    .download-art-btn{border-color:var(--gold2);color:var(--gold);font-weight:700}
+    .download-art-btn:disabled{opacity:.55;cursor:wait}
+    .download-status{color:var(--sub);font-size:12px;margin:10px 0 0;min-height:1em}
+    .bulk-download-bar{margin-top:16px;padding:15px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .bulk-download-bar .bulk-caption{flex:1 1 220px;color:var(--sub);font-size:13px}
+    .bulk-download-bar .bulk-caption strong{display:block;color:var(--ink);font-size:14px}
+    .bulk-download-bar button:disabled{opacity:.55;cursor:wait}
+    .bulk-download-progress{width:100%;color:var(--gold);font-size:13px;white-space:pre-wrap}
+    .bulk-download-meter{width:100%;height:7px;border:0;border-radius:6px;background:var(--line);overflow:hidden;appearance:none}
+    .bulk-download-meter::-webkit-progress-bar{background:var(--line)}
+    .bulk-download-meter::-webkit-progress-value{background:var(--gold)}
+    .bulk-download-meter::-moz-progress-bar{background:var(--gold)}
     .chipline{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
     .chip{display:inline-flex;padding:6px 10px;border-radius:999px;background:#11110f;border:1px solid var(--line);color:var(--sub);font-size:12px}
     .notice-box{margin-top:14px;padding:14px;border-radius:14px;background:#171715;border:1px solid var(--line);color:var(--sub);font-size:12px}
@@ -346,6 +358,15 @@
         </div>
       </div>
 
+      <div class="bulk-download-bar" aria-label="작품 일괄 다운로드">
+        <div class="bulk-caption"><strong>작품 파일 ZIP 다운로드</strong>모든 방문자가 이용할 수 있습니다. 이미지와 영상 원본을 포함해요.</div>
+        <button type="button" class="btn" id="download-all-zip">⬇ 전체 작품 ZIP</button>
+        <button type="button" class="btn" id="download-filtered-zip">⬇ 현재 필터 작품 ZIP</button>
+        <button type="button" class="btn" id="cancel-zip" hidden>다운로드 준비 취소</button>
+        <div id="bulk-download-status" class="bulk-download-progress" role="status" aria-live="polite">ZIP 생성에는 작품 수와 파일 크기에 따라 시간이 걸릴 수 있습니다.</div>
+        <progress id="bulk-download-meter" class="bulk-download-meter" value="0" max="100" hidden></progress>
+      </div>
+
       <div id="archive-grid" class="archive-grid"></div>
       <button id="load-more" class="load-more" hidden>더 보기</button>
 
@@ -372,6 +393,7 @@
             <button id="next-art" class="ghost-btn">→</button>
             <button id="fit-view" class="ghost-btn active">맞춤 보기</button>
             <button id="scroll-view" class="ghost-btn">원본 / 스크롤</button>
+            <button id="download-artwork" type="button" class="ghost-btn download-art-btn">⬇ 이미지 다운로드</button>
             <button id="close-lightbox" class="ghost-btn">닫기 ✕</button>
           </div>
         </div>
@@ -395,6 +417,7 @@
         </div>
         <div class="meta" id="detail-meta"></div>
         <div class="desc" id="detail-desc"></div>
+        <p id="download-status" class="download-status" role="status" aria-live="polite"></p>
         <div class="notice-box" id="edit-audit">등록된 제목 수정 내역이 없습니다.</div>
         <div class="formbox"><h4>등장 캐릭터 지정</h4><div id="character-picker" class="character-picker"></div><div class="buttons" style="margin-top:12px"><button id="save-char" class="btn">이 브라우저에 분류 저장</button></div><div id="character-save-status" class="tag-info">그림에 등장하는 캐릭터를 선택해 주세요. 업로더와 캐릭터는 별개입니다. 전체 공개 분류는 AI 자동 분류 설정 또는 공용 저장소가 필요합니다.</div></div>
         <div class="notice-box local">사이트에서 바로 변경을 적용하면 <b>현재 브라우저에서만</b> 즉시 반영됩니다. 모든 방문자에게 반영하려면 GitHub 신청이 필요합니다.</div>
@@ -759,6 +782,164 @@
     msg.textContent='새 탭에서 GitHub 신청 화면을 열었어요. 모든 방문자에게 반영하려면 마지막 제출만 진행하면 됩니다.';
   }
 
+  // Download the archived original media, not the resized preview or thumbnail.
+  // For GitHub Pages paths a same-origin Blob creates a real Save As download.
+  // For external CDNs we try CORS fetch and fall back to the original in a new tab.
+  function downloadFilename(a,source,contentType=''){
+    const base=String(displayTitle(a)||'museum-artwork')
+      .replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\s+/g,' ').trim().slice(0,90)||'museum-artwork';
+    let ext='';
+    try { ext=new URL(source,location.href).pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase()||''; }catch(_){}
+    const allowed=['png','jpg','jpeg','webp','gif','avif','bmp','svg','mp4','webm','mov','m4v'];
+    if(!allowed.includes(ext)){
+      const mime=String(contentType).split(';')[0].toLowerCase();
+      ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif',
+        'image/avif':'avif','image/bmp':'bmp','image/svg+xml':'svg','video/mp4':'mp4',
+        'video/webm':'webm','video/quicktime':'mov'})[mime]|| (isVideo(a)?'mp4':'png');
+    }
+    return `${base}.${ext}`;
+  }
+
+  async function downloadSelectedArtwork(){
+    const a=viewerList[viewerIndex]; if(!a) return;
+    const btn=$('download-artwork'),status=$('download-status');
+    const source=mediaPath(a.media||a.image);
+    if(!source){ status.textContent='원본 파일 주소가 없습니다.'; return; }
+    const fullURL=new URL(url(source),location.href).href;
+    btn.disabled=true;
+    status.textContent='원본 파일을 준비하고 있어요…';
+    try{
+      const response=await fetch(fullURL,{mode:'cors',credentials:'omit'});
+      if(!response.ok) throw new Error(`HTTP ${response.status}`);
+      const mime=response.headers.get('content-type')||'';
+      if(mime.includes('text/html')||mime.includes('application/json')) throw new Error('Not a media file');
+      const blob=await response.blob();
+      if(!blob.size) throw new Error('Empty file');
+      const localURL=URL.createObjectURL(blob);
+      const anchor=document.createElement('a');
+      anchor.href=localURL;
+      anchor.download=downloadFilename(a,fullURL,mime||blob.type);
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      // Keep the blob URL alive long enough for browsers to start saving the file.
+      setTimeout(()=>URL.revokeObjectURL(localURL),60000);
+      status.textContent='원본 파일 다운로드를 요청했어요.';
+    }catch(error){
+      // Some historical Discord/external image URLs block cross-origin downloads.
+      // An explicit user click can still open the original file for manual saving.
+      window.open(fullURL,'_blank','noopener,noreferrer');
+      status.textContent='직접 다운로드가 제한되어 원본 파일을 새 탭으로 열었어요. 이미지에서 오른쪽 클릭 → 이미지 저장을 사용해 주세요.';
+    }finally{btn.disabled=false;}
+  }
+
+  // Public ZIP downloads: current filters are independent of the wall slideshow.
+  // Browser-side packaging avoids a separate server and never changes gallery.json.
+  let zipAbortController=null;
+  let zipLibraryPromise=null;
+  function getZipLibrary(){
+    if(window.JSZip) return Promise.resolve(window.JSZip);
+    if(zipLibraryPromise) return zipLibraryPromise;
+    zipLibraryPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+      script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error('ZIP 라이브러리를 불러오지 못했습니다.'));
+      script.onerror=()=>reject(new Error('ZIP 라이브러리를 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.'));
+      document.head.appendChild(script);
+    }).catch(err=>{zipLibraryPromise=null;throw err;});
+    return zipLibraryPromise;
+  }
+  function zipSafeName(text){
+    return String(text??'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\s+/g,' ').trim().slice(0,85)||'미술관';
+  }
+  function setZipButtons(busy){
+    $('download-all-zip').disabled=busy;
+    $('download-filtered-zip').disabled=busy;
+    $('cancel-zip').hidden=!busy;
+    $('bulk-download-meter').hidden=!busy;
+  }
+  async function downloadArchiveZip(onlyFiltered){
+    if(zipAbortController) return;
+    const selected=(onlyFiltered?filteredArtworks():artworks).slice();
+    const status=$('bulk-download-status');
+    const meter=$('bulk-download-meter');
+    if(!selected.length){status.textContent='다운로드할 작품이 없습니다.';return;}
+    if(selected.length>150 && !confirm(`${selected.length}개 작품을 ZIP으로 만들어요. 브라우저 메모리와 네트워크를 많이 사용할 수 있습니다. 계속할까요?`)) return;
+    const controller=new AbortController();
+    zipAbortController=controller;
+    setZipButtons(true);
+    meter.value=0;
+    let completed=0,bytes=0;
+    try{
+      const JSZip=await getZipLibrary();
+      if(controller.signal.aborted) throw new DOMException('취소됨','AbortError');
+      const zip=new JSZip();
+      // Fetch a few at a time rather than opening hundreds of requests concurrently.
+      const failed=[];
+      let nextIndex=0;
+      async function worker(){
+        while(nextIndex<selected.length){
+          if(controller.signal.aborted) throw new DOMException('취소됨','AbortError');
+          const index=nextIndex++;
+          const a=selected[index];
+          const source=mediaPath(a.media||a.image);
+          if(!source){failed.push(`${index+1}. ${displayTitle(a)} — 원본 주소 없음`);completed++;continue;}
+          const fullURL=new URL(url(source),location.href).href;
+          try{
+            const response=await fetch(fullURL,{signal:controller.signal,mode:'cors',credentials:'omit'});
+            if(!response.ok)throw new Error(`HTTP ${response.status}`);
+            const mime=response.headers.get('content-type')||'';
+            if(/text\/html|application\/json/i.test(mime))throw new Error('이미지/영상 파일이 아닌 응답');
+            const blob=await response.blob();
+            if(!blob.size)throw new Error('빈 파일');
+            // Use original media bytes (no image rescaling). Store without recompression.
+            const properName=downloadFilename(a,fullURL,mime||blob.type);
+            const ext=properName.split('.').pop();
+            const fileName=`${String(index+1).padStart(4,'0')}_${zipSafeName(displayTitle(a))}_${zipSafeName(a.id).slice(0,30)}.${ext}`;
+            zip.file(fileName,blob,{compression:'STORE'});
+            bytes+=blob.size;
+          }catch(err){
+            if(controller.signal.aborted)throw err;
+            failed.push(`${index+1}. ${displayTitle(a)} — ${String(err.message||err)}`);
+          }finally{
+            completed++;
+            meter.value=Math.round(completed/selected.length*85);
+            status.textContent=`원본 파일 가져오는 중 ${completed} / ${selected.length}개 · ${(bytes/1048576).toFixed(1)} MB · 실패 ${failed.length}개`;
+          }
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,selected.length)},()=>worker()));
+      if(controller.signal.aborted)throw new DOMException('취소됨','AbortError');
+      if(failed.length){
+        zip.file('다운로드_실패_목록.txt','일부 파일은 원본 주소가 만료되었거나 외부 서버의 접근 제한으로 포함하지 못했습니다.\n\n'+failed.join('\n'));
+      }
+      if(!zip.file(/\.(png|jpe?g|webp|gif|avif|bmp|svg|mp4|webm|mov|m4v)$/i).length){
+        throw new Error('가져올 수 있는 이미지나 영상 파일이 없습니다.');
+      }
+      status.textContent='ZIP 파일 생성 중… 브라우저를 닫지 마세요.';
+      const result=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true},metadata=>{
+        meter.value=85+Math.round(metadata.percent*0.15);
+        status.textContent=`ZIP 생성 중 ${Math.round(metadata.percent)}% · 원본 ${completed}개 확인`;
+      });
+      if(controller.signal.aborted)throw new DOMException('취소됨','AbortError');
+      const outputURL=URL.createObjectURL(result);
+      const a=document.createElement('a');
+      a.href=outputURL;
+      a.download=onlyFiltered?'코너의_미술관_선택작품.zip':'코너의_미술관_전체작품.zip';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(outputURL),60000);
+      status.textContent=failed.length
+        ? `ZIP 저장 요청 완료 · ${selected.length-failed.length}/${selected.length}개 포함 · 실패 ${failed.length}개 (ZIP 안의 실패 목록 참고)`
+        : `ZIP 저장 요청 완료 · 작품 ${selected.length}개 · ${(result.size/1048576).toFixed(1)} MB`;
+    }catch(err){
+      status.textContent=controller.signal.aborted?'다운로드 준비를 취소했어요.':`ZIP 생성 실패: ${err.message||err}. 파일이 너무 많으면 작가나 전시관별로 나눠서 다운로드해 주세요.`;
+      console.error('bulk download',err);
+    }finally{
+      zipAbortController=null;
+      setZipButtons(false);
+    }
+  }
+
   function openLightbox(list,id){
     holdAutoTour();
     viewerList=list;
@@ -796,6 +977,8 @@
     $('detail-type').textContent=isVideo(a)?'비디오':'이미지';
     $('detail-meta').textContent=`업로드: ${fmtDate(a.createdAt)}\n캐릭터: ${(charsOf(a).map(prettyChar).join(', ')||'미분류')}`;
     $('detail-desc').textContent=a.description || '설명이 없는 작품입니다.';
+    $('download-artwork').textContent=isVideo(a)?'⬇ 영상 다운로드':'⬇ 이미지 다운로드';
+    $('download-status').textContent='';
     $('character-picker').innerHTML=CHARS.map(c=>`<label><input type="checkbox" value="${c.id}" ${charsOf(a).includes(c.id)?'checked':''}>${c.symbol} ${esc(c.name)}</label>`).join('');
     $('character-save-status').textContent='캐릭터와 업로더는 별도입니다. 여기서 저장한 분류는 이 브라우저에서만 유지됩니다.';
     const edit=mergedEdit(String(a.id));
@@ -918,6 +1101,10 @@
     ['search','hall-filter','character-filter','author-filter','type-filter','sort-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>renderArchive()));
     $('clear').addEventListener('click',()=>{ $('search').value=''; $('hall-filter').value='all'; $('character-filter').value='all'; $('author-filter').value='all'; $('type-filter').value='all'; $('sort-filter').value='latest'; renderArchive(); });
     $('load-more').addEventListener('click',()=>{ visibleCount+=12; renderArchive(false); });
+    $('download-artwork').addEventListener('click',downloadSelectedArtwork);
+    $('download-all-zip').addEventListener('click',()=>downloadArchiveZip(false));
+    $('download-filtered-zip').addEventListener('click',()=>downloadArchiveZip(true));
+    $('cancel-zip').addEventListener('click',()=>zipAbortController?.abort());
     $('close-lightbox').addEventListener('click',closeLightbox); $('close-lightbox-x').addEventListener('click',closeLightbox); $('prev-art').addEventListener('click',()=>moveLightbox(-1)); $('next-art').addEventListener('click',()=>moveLightbox(1));
     const mat=document.querySelector('.stage-mat');
     $('fit-view').addEventListener('click',()=>{ $('stage-media').className='stage-media fit'; $('fit-view').classList.add('active'); $('scroll-view').classList.remove('active'); mat.scrollTop=0; });
