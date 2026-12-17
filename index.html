@@ -284,7 +284,7 @@
         <div>
           <div class="eyebrow">02 / CHARACTER VIEW</div>
           <h2>캐릭터별로 보기</h2>
-          <p>업로드한 사람과 별개로, 작품이 어떤 캐릭터인지 기준으로 모아볼 수 있습니다.</p>
+          <p>아래 카드를 선택하면 해당 사람이 업로드한 작품을 전체 작품 목록에서 모아볼 수 있습니다.</p>
         </div>
       </div>
       <div id="artist-grid" class="artist-grid"></div>
@@ -435,6 +435,18 @@
   const nameHall=id=>(HALLS.find(v=>v[0]===id)||[])[1]||id||'전시관 미지정';
   const prettyChar=id=>(CHARS.find(v=>v.id===id)?.name)||'미분류';
   const author=a=>a.uploaderName||a.authorName||a.author||a.username||'작성자 미상';
+  // Account identity takes precedence over display names, which can change.
+  const uploadedBy=(a,c)=>String(a.uploaderId||a.authorUserId||a.discordUserId||'')===c.uid
+    || (!a.uploaderId && !a.authorUserId && !a.discordUserId && a.authorId===c.id)
+    || (!a.uploaderId && !a.authorUserId && !a.discordUserId && !a.authorId && author(a)===c.name);
+  const uploaderMatches=(a,choice)=>{
+    if(choice==='all')return true;
+    if(choice.startsWith('uid:')){
+      const c=CHARS.find(c=>c.uid===choice.slice(4));
+      return !!c && uploadedBy(a,c);
+    }
+    return author(a)===choice;
+  };
   let artworks=[], wallArtworks=[], tags={}, overrides={}, localEdits={}, localTags={}, current=[], viewerList=[], viewerIndex=0, visibleCount=12, wallVisibleCount=28, wallLoading=false, suppressClick=false;
 
   function loadLocalEdits(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'{}')}catch(_){return {}}}
@@ -491,11 +503,15 @@
   function initStaticUI(){
     $('year').textContent=new Date().getFullYear();
     $('hall-grid').innerHTML=HALLS.map((h,i)=>`<button class="hall-card" data-hall="${h[0]}"><small>HALL ${String(i+1).padStart(2,'0')}</small><b>${esc(h[1])}</b><span>${artworks.filter(a=>a.category===h[0]).length}개 작품 보기 →</span></button>`).join('');
-    $('artist-grid').innerHTML=CHARS.map(c=>`<button class="artist-card" data-char="${c.id}"><div class="artist-head">${avatarHTML(c)}<span><small>CHARACTER VIEW</small><b>${esc(c.name)}</b><span>${artworks.filter(a=>String(a.uploaderId||'')===c.uid || (!a.uploaderId && a.authorId===c.id)).length}개 작품 업로드</span></span></div></button>`).join('');
+    $('artist-grid').innerHTML=CHARS.map(c=>`<button class="artist-card" data-char="${c.id}"><div class="artist-head">${avatarHTML(c)}<span><small>CHARACTER VIEW</small><b>${esc(c.name)}</b><span>${artworks.filter(a=>uploadedBy(a,c)).length}개 작품 업로드</span></span></div></button>`).join('');
     $('hall-filter').innerHTML='<option value="all">모든 전시관</option>'+HALLS.map(h=>`<option value="${h[0]}">${esc(h[1])}</option>`).join('');
     $('character-filter').innerHTML='<option value="all">모든 캐릭터</option>'+CHARS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+'<option value="unknown">미분류</option>';
     // Separate uploader filter for the full archive (not the characters in the artwork).
-    $('author-filter').innerHTML='<option value="all">모든 업로드 작가</option>'+[...new Set(artworks.map(author))].sort((a,b)=>a.localeCompare(b,'ko')).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+    $('author-filter').innerHTML='<option value="all">모든 업로드 작가</option>'
+      +CHARS.map(c=>`<option value="uid:${c.uid}">${esc(c.name)}</option>`).join('')
+      +[...new Set(artworks.map(author))].filter(name=>!CHARS.some(c=>c.name===name))
+        .sort((a,b)=>a.localeCompare(b,'ko'))
+        .map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
     $('stat-count').textContent=artworks.length.toLocaleString('ko-KR');
     $('stat-video').textContent=artworks.filter(isVideo).length.toLocaleString('ko-KR');
     $('stat-edit').textContent=(Object.keys(overrides).length + Object.keys(localEdits).length).toLocaleString('ko-KR');
@@ -651,7 +667,7 @@
     const hall=$('hall-filter').value; const char=$('character-filter').value; const uploader=$('author-filter').value; const type=$('type-filter').value; const sort=$('sort-filter').value;
     let arr=artworks.filter(a=>{
       if(hall!=='all' && a.category!==hall) return false;
-      if(uploader!=='all' && author(a)!==uploader) return false;
+      if(!uploaderMatches(a,uploader)) return false;
       const chars=charsOf(a);
       if(char==='unknown'){ if(chars.length!==0) return false; }
       else if(char!=='all' && !chars.includes(char)) return false;
@@ -675,8 +691,10 @@
     current=filteredArtworks();
     const hall=$('hall-filter').value, char=$('character-filter').value, uploader=$('author-filter').value;
     $('count-status').textContent=`${current.length}개 작품`;
-    $('collection-name').textContent = char!=='all' ? (char==='unknown' ? '캐릭터 미분류 작품' : prettyChar(char)) : (hall!=='all' ? nameHall(hall) : '전체 작품');
-    $('filter-status').textContent = `${hall==='all'?'전체 전시관':nameHall(hall)} · ${char==='all'?'모든 캐릭터':(char==='unknown'?'캐릭터 미분류':prettyChar(char))} · ${uploader==='all'?'모든 업로드 작가':uploader}`;
+    $('collection-name').textContent = uploader!=='all'
+      ? `${CHARS.find(c=>`uid:${c.uid}`===uploader)?.name || uploader}님의 업로드 작품`
+      : (char!=='all' ? (char==='unknown' ? '캐릭터 미분류 작품' : prettyChar(char)) : (hall!=='all' ? nameHall(hall) : '전체 작품'));
+    $('filter-status').textContent = `${hall==='all'?'전체 전시관':nameHall(hall)} · ${char==='all'?'모든 캐릭터':(char==='unknown'?'캐릭터 미분류':prettyChar(char))} · ${uploader==='all'?'모든 업로드 작가':(CHARS.find(c=>`uid:${c.uid}`===uploader)?.name||uploader)}`;
     $('archive-grid').innerHTML = current.length ? current.slice(0,visibleCount).map(archiveCard).join('') : '<div class="empty">조건에 맞는 작품이 없습니다.</div>';
     $('load-more').hidden = visibleCount >= current.length;
     $('load-more').textContent = `작품 더 보기 (${Math.min(visibleCount,current.length)} / ${current.length})`;
@@ -863,7 +881,18 @@
     $('wall-prev').addEventListener('click',()=>{holdAutoTour();$('wall-track').scrollBy({left:-520,behavior:'smooth'});});
     $('wall-next').addEventListener('click',()=>{holdAutoTour();$('wall-track').scrollBy({left:520,behavior:'smooth'});});
     $('hall-grid').addEventListener('click',e=>{const b=e.target.closest('[data-hall]'); if(!b) return; $('hall-filter').value=b.dataset.hall; $('character-filter').value='all'; renderArchive(); document.getElementById('archive').scrollIntoView({behavior:'smooth'}); });
-    $('artist-grid').addEventListener('click',e=>{const b=e.target.closest('[data-char]'); if(!b) return; $('character-filter').value=b.dataset.char; $('hall-filter').value='all'; renderArchive(); document.getElementById('archive').scrollIntoView({behavior:'smooth'}); });
+    $('artist-grid').addEventListener('click',e=>{
+      const b=e.target.closest('[data-char]'); if(!b) return;
+      const selected=CHARS.find(c=>c.id===b.dataset.char); if(!selected) return;
+      $('search').value='';
+      $('hall-filter').value='all';
+      $('character-filter').value='all';
+      $('author-filter').value=`uid:${selected.uid}`;
+      $('type-filter').value='all';
+      $('sort-filter').value='latest';
+      renderArchive();
+      $('archive').scrollIntoView({behavior:'smooth',block:'start'});
+    });
     ['search','hall-filter','character-filter','author-filter','type-filter','sort-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>renderArchive()));
     $('clear').addEventListener('click',()=>{ $('search').value=''; $('hall-filter').value='all'; $('character-filter').value='all'; $('author-filter').value='all'; $('type-filter').value='all'; $('sort-filter').value='latest'; renderArchive(); });
     $('load-more').addEventListener('click',()=>{ visibleCount+=12; renderArchive(false); });
