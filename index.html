@@ -208,6 +208,18 @@
   .wall-filterbar select[hidden]{display:none!important}
   .wall-filter-summary{color:var(--sub);font-size:13px;margin-left:auto}
   @media(max-width:760px){.wall-filterbar{align-items:stretch}.wall-filterbar label{width:100%}.wall-filterbar select{width:100%}.wall-filter-summary{margin-left:0;width:100%}}
+
+    /* Floating, visible YouTube player: compliant, user-controlled soundtrack. */
+    .bgm-dock{position:fixed;right:18px;bottom:18px;z-index:500;display:flex;flex-direction:column;gap:8px;width:232px;padding:10px;border:1px solid #806d4c;border-radius:15px;background:#1c1b18f5;box-shadow:0 10px 35px #000b;backdrop-filter:blur(12px)}
+    .bgm-control{display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .bgm-toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-width:108px;padding:9px 12px;border:1px solid var(--gold2);border-radius:8px;background:#332b20;color:var(--ink);font-weight:700;font-size:12px;letter-spacing:.05em}
+    .bgm-toggle[aria-pressed="true"]{background:#705831;color:#fff2d8;border-color:#ddc08a}
+    .bgm-help{color:var(--sub);font-size:10px;text-align:right;line-height:1.45}
+    .bgm-video{width:210px;height:200px;overflow:hidden;background:#111;border:1px solid #514733;border-radius:9px}
+    .bgm-video iframe{width:210px;height:200px;display:block;border:0}
+    .bgm-foot{display:flex;justify-content:space-between;gap:7px;color:var(--mute);font-size:10px;align-items:center}
+    .bgm-foot a{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+    @media(max-width:760px){.bgm-dock{right:9px;bottom:9px;width:220px;padding:8px}.bgm-video,.bgm-video iframe{width:202px;height:200px}.bgm-toggle{min-width:100px}}
 </style>
 </head>
 <body>
@@ -403,6 +415,16 @@
       </aside>
     </div>
   </div>
+
+  <!-- YouTube requires an actual visible player; only the audio is muted/unmuted with BGM control. -->
+  <aside id="bgm-dock" class="bgm-dock" aria-label="미술관 배경음악">
+    <div class="bgm-control">
+      <button id="bgm-toggle" class="bgm-toggle" type="button" aria-pressed="false">♫ BGM ON</button>
+      <span class="bgm-help" id="bgm-status" role="status">음소거 자동 재생</span>
+    </div>
+    <div id="bgm-video" class="bgm-video" aria-label="미술관 배경 음악 유튜브 플레이어"></div>
+    <div class="bgm-foot"><span>EXHIBITION SOUNDTRACK</span><a href="https://www.youtube.com/watch?v=PUkIhUPRw8w" target="_blank" rel="noopener noreferrer">YouTube ↗</a></div>
+  </aside>
 
 <script>
 (() => {
@@ -950,6 +972,82 @@
   }
 
   boot();
+})();
+</script>
+
+<script>
+/* YouTube IFrame API: the actual video remains visible (not a hidden audio player). */
+(function(){
+  'use strict';
+  const VIDEO_ID = 'PUkIhUPRw8w';
+  const btn = document.getElementById('bgm-toggle');
+  const status = document.getElementById('bgm-status');
+  let player = null;
+  let ready = false;
+  let soundOn = false;
+  let pendingEnable = false;
+  function update(){
+    btn.textContent = soundOn ? '♫ BGM OFF' : '♫ BGM ON';
+    btn.setAttribute('aria-pressed', String(soundOn));
+    status.textContent = !ready ? '플레이어 연결 중' : (soundOn ? '음악 재생 중' : '음소거 자동 재생');
+  }
+  function setSound(enabled){
+    soundOn = enabled;
+    pendingEnable = enabled && !ready;
+    if(ready && player){
+      try {
+        if(enabled){ player.unMute(); player.setVolume(55); player.playVideo(); }
+        else { player.mute(); player.playVideo(); }
+      }catch(err){console.warn('BGM 설정 오류:',err);}
+    }
+    update();
+  }
+  btn.addEventListener('click', function(){setSound(!soundOn);});
+  window.onYouTubeIframeAPIReady = function(){
+    player = new YT.Player('bgm-video', {
+      width: 210,
+      height: 200,
+      videoId: VIDEO_ID,
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        playsinline: 1,
+        loop: 1,
+        playlist: VIDEO_ID,
+        rel: 0,
+        origin: location.origin
+      },
+      events: {
+        onReady: function(event){
+          ready = true;
+          event.target.mute();
+          if(soundOn || pendingEnable){
+            event.target.unMute();
+            event.target.setVolume(55);
+          }
+          event.target.playVideo();
+          update();
+        },
+        onStateChange: function(event){
+          if(event.data === YT.PlayerState.ENDED){event.target.seekTo(0);event.target.playVideo();}
+        },
+        onAutoplayBlocked: function(){
+          status.textContent = '재생 차단 · ▶ 눌러 시작';
+        },
+        onError: function(event){
+          ready = false;
+          status.textContent = '영상 재생 제한 · YouTube 열기';
+          console.warn('YouTube embed error:',event.data);
+        }
+      }
+    });
+  };
+  update();
+  const tag=document.createElement('script');
+  tag.src='https://www.youtube.com/iframe_api';
+  tag.async=true;
+  tag.onerror=function(){status.textContent='YouTube 연결 실패';};
+  document.head.appendChild(tag);
 })();
 </script>
 </body>
