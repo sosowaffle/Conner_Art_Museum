@@ -268,6 +268,16 @@
     .light-actions .fav-inline{min-width:142px}
     @media(max-width:980px){.artist-room-layout,.comic-reader-shell{grid-template-columns:1fr}.artist-room-meta{position:static}}
 
+
+    /* Comic full-screen controls and optional whole-image fit */
+    .comic-reader-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+    .comic-reader-tools .buttons{display:flex;flex-wrap:wrap;gap:8px}
+    .comic-stage-shell:fullscreen,.comic-stage-shell.comic-fullscreen-fallback{background:var(--bg);border:0;border-radius:0;padding:18px;display:flex;flex-direction:column;height:100dvh;width:100vw;z-index:500}
+    .comic-stage-shell.comic-fullscreen-fallback{position:fixed;inset:0}
+    .comic-stage-shell:fullscreen .comic-stage,.comic-stage-shell.comic-fullscreen-fallback .comic-stage{flex:1;max-height:none;min-height:0;margin-top:12px;overflow-y:auto;overscroll-behavior:contain}
+    .comic-stage.fit-whole img{width:auto;max-width:100%;height:auto;max-height:calc(72vh - 56px);object-fit:contain}
+    .comic-stage-shell:fullscreen .comic-stage.fit-whole img,.comic-stage-shell.comic-fullscreen-fallback .comic-stage.fit-whole img{max-height:calc(100dvh - 150px)}
+    .comic-stage:focus{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -393,9 +403,17 @@
           <select id="comic-select"></select>
           <div id="comic-episode-list" class="comic-episode-list"></div>
         </aside>
-        <div class="comic-stage-shell">
-          <div class="status-line"><span id="comic-reader-status">만화를 고르는 중…</span></div>
-          <div id="comic-stage" class="comic-stage">
+        <div id="comic-stage-shell" class="comic-stage-shell">
+          <div class="comic-reader-tools">
+            <span id="comic-reader-status" class="status-line" aria-live="polite">만화를 고르는 중…</span>
+            <div class="buttons">
+              <button type="button" class="btn" id="comic-fit" aria-pressed="false">▣ 전체 이미지 맞춤</button>
+              <button type="button" class="btn" id="comic-fullscreen" aria-pressed="false">⛶ 전체 화면 보기</button>
+              <button type="button" class="btn" id="comic-full-prev" hidden>← 이전 화</button>
+              <button type="button" class="btn" id="comic-full-next" hidden>다음 화 →</button>
+            </div>
+          </div>
+          <div id="comic-stage" class="comic-stage" tabindex="0" aria-label="만화 감상 화면. 마우스 휠로 아래로 이동할 수 있습니다.">
             <img id="comic-reader-image" hidden alt="" />
             <video id="comic-reader-video" hidden controls playsinline preload="metadata"></video>
           </div>
@@ -676,6 +694,40 @@
   function comicWorks(){
     return artworks.filter(a=>a.category==='corner-comics');
   }
+  let comicFitWhole=false;
+  let comicFallbackFullscreen=false;
+  function updateComicViewControls(){
+    const active=document.fullscreenElement===$('comic-stage-shell') || comicFallbackFullscreen;
+    $('comic-fit').setAttribute('aria-pressed',String(comicFitWhole));
+    $('comic-fit').textContent=comicFitWhole?'↕ 원본 크기 / 스크롤':'▣ 전체 이미지 맞춤';
+    $('comic-fullscreen').setAttribute('aria-pressed',String(active));
+    $('comic-fullscreen').textContent=active?'✕ 전체 화면 종료':'⛶ 전체 화면 보기';
+    $('comic-full-prev').hidden=!active;
+    $('comic-full-next').hidden=!active;
+    $('comic-stage').classList.toggle('fit-whole',comicFitWhole);
+  }
+  function leaveComicFallbackFullscreen(){
+    if(!comicFallbackFullscreen)return;
+    comicFallbackFullscreen=false;
+    $('comic-stage-shell').classList.remove('comic-fullscreen-fallback');
+    document.body.style.overflow='';
+    updateComicViewControls();
+  }
+  async function toggleComicFullscreen(){
+    const shell=$('comic-stage-shell');
+    if(document.fullscreenElement===shell){
+      try{await document.exitFullscreen();}catch(_){/* keep current view */}
+      updateComicViewControls();return;
+    }
+    if(comicFallbackFullscreen){leaveComicFallbackFullscreen();return;}
+    if(shell.requestFullscreen){
+      try{await shell.requestFullscreen();updateComicViewControls();return;}catch(_){/* fallback for unsupported browsers */}
+    }
+    comicFallbackFullscreen=true;
+    shell.classList.add('comic-fullscreen-fallback');
+    document.body.style.overflow='hidden';
+    updateComicViewControls();
+  }
   function renderComicReader(reset=false){
     const list=comicWorks();
     const select=$('comic-select');
@@ -705,6 +757,7 @@
       vid.pause(); vid.hidden=true; vid.removeAttribute('src'); vid.load();
       img.hidden=false; img.src=url(mediaPath(currentComic.media||currentComic.image)); img.alt=displayTitle(currentComic);
     }
+    updateComicViewControls();
   }
   function artistWorks(charId){
     const c=CHARS.find(v=>v.id===charId); if(!c) return [];
@@ -1315,6 +1368,18 @@
     $('comic-prev').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx-1+list.length)%list.length].id); renderComicReader(); });
     $('comic-next').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx+1)%list.length].id); renderComicReader(); });
     $('comic-open').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; openLightbox(list,selectedComicId); });
+    $('comic-fit').addEventListener('click',()=>{
+      comicFitWhole=!comicFitWhole;
+      $('comic-stage').scrollTop=0;
+      updateComicViewControls();
+    });
+    $('comic-fullscreen').addEventListener('click',toggleComicFullscreen);
+    $('comic-full-prev').addEventListener('click',()=> $('comic-prev').click());
+    $('comic-full-next').addEventListener('click',()=> $('comic-next').click());
+    document.addEventListener('fullscreenchange',updateComicViewControls);
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape' && comicFallbackFullscreen){e.preventDefault();leaveComicFallbackFullscreen();}
+    });
     $('favorite-artwork').addEventListener('click',()=>{ const a=viewerList[viewerIndex]; if(a) toggleFavorite(a.id); });
     ['search','hall-filter','character-filter','author-filter','type-filter','sort-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>renderArchive()));
     $('clear').addEventListener('click',()=>{ $('search').value=''; $('hall-filter').value='all'; $('character-filter').value='all'; $('author-filter').value='all'; $('type-filter').value='all'; $('sort-filter').value='latest'; renderArchive(); });
