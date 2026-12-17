@@ -491,7 +491,7 @@
   function initStaticUI(){
     $('year').textContent=new Date().getFullYear();
     $('hall-grid').innerHTML=HALLS.map((h,i)=>`<button class="hall-card" data-hall="${h[0]}"><small>HALL ${String(i+1).padStart(2,'0')}</small><b>${esc(h[1])}</b><span>${artworks.filter(a=>a.category===h[0]).length}개 작품 보기 →</span></button>`).join('');
-    $('artist-grid').innerHTML=CHARS.map(c=>`<button class="artist-card" data-char="${c.id}"><div class="artist-head">${avatarHTML(c)}<span><small>CHARACTER VIEW</small><b>${esc(c.name)}</b><span>${artworks.filter(a=>charsOf(a).includes(c.id)).length}개 작품 모아보기</span></span></div></button>`).join('');
+    $('artist-grid').innerHTML=CHARS.map(c=>`<button class="artist-card" data-char="${c.id}"><div class="artist-head">${avatarHTML(c)}<span><small>CHARACTER VIEW</small><b>${esc(c.name)}</b><span>${artworks.filter(a=>String(a.uploaderId||'')===c.uid || (!a.uploaderId && a.authorId===c.id)).length}개 작품 업로드</span></span></div></button>`).join('');
     $('hall-filter').innerHTML='<option value="all">모든 전시관</option>'+HALLS.map(h=>`<option value="${h[0]}">${esc(h[1])}</option>`).join('');
     $('character-filter').innerHTML='<option value="all">모든 캐릭터</option>'+CHARS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+'<option value="unknown">미분류</option>';
     // Separate uploader filter for the full archive (not the characters in the artwork).
