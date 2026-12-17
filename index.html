@@ -232,6 +232,42 @@
     .bgm-foot{display:flex;justify-content:space-between;gap:7px;color:var(--mute);font-size:10px;align-items:center}
     .bgm-foot a{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
     @media(max-width:760px){.bgm-dock{right:9px;bottom:9px;width:220px;padding:8px}.bgm-video,.bgm-video iframe{width:202px;height:200px}.bgm-toggle{min-width:100px}}
+
+    /* added features: special exhibition, comic reader, favorites, artist rooms */
+    .curated-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+    .artist-room-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+    .artist-room-tab{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:10px 14px;color:var(--ink);font-weight:700;cursor:pointer}
+    .artist-room-tab.active,.artist-room-tab:hover{border-color:var(--gold);color:var(--gold)}
+    .artist-room-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+    .artist-room-meta{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px;display:grid;gap:14px;position:sticky;top:78px}
+    .artist-room-head{display:flex;gap:12px;align-items:center}
+    .artist-room-head b{display:block;font-size:24px}
+    .mini-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .mini-stat{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+    .mini-stat strong{display:block;font-size:20px;color:var(--gold)}
+    .mini-stat span{display:block;margin-top:4px;color:var(--sub);font-size:12px}
+    .comic-reader-shell{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+    .comic-side,.comic-stage-shell{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:16px}
+    .comic-label{display:block;margin-bottom:8px;color:var(--sub);font-size:13px}
+    .comic-side select{width:100%;margin-bottom:12px}
+    .comic-episode-list{display:grid;gap:8px;max-height:560px;overflow:auto}
+    .comic-episode{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;padding:12px;text-align:left;cursor:pointer}
+    .comic-episode strong{display:block;margin-bottom:6px}
+    .comic-episode span{display:block;color:var(--sub);font-size:12px}
+    .comic-episode.active,.comic-episode:hover{border-color:var(--gold);background:rgba(213,193,154,.08)}
+    .comic-stage{margin-top:12px;max-height:72vh;overflow:auto;background:#e8dfd2;border:1px solid #5f523d;box-shadow:inset 0 0 0 6px #3b3227,inset 0 0 0 10px #c0a679;padding:18px;border-radius:12px}
+    .comic-stage img,.comic-stage video{display:block;margin:0 auto;background:#dad2c5;max-width:100%;height:auto}
+    .comic-stage video{max-height:68vh}
+    .fav-btn{position:absolute;top:12px;right:12px;z-index:5;border:1px solid rgba(213,193,154,.7);background:rgba(18,18,18,.72);color:#fff;border-radius:999px;padding:8px 10px;font-size:15px;line-height:1;cursor:pointer;backdrop-filter:blur(4px)}
+    .fav-btn:hover,.fav-btn.active{background:rgba(213,193,154,.18);border-color:var(--gold);color:var(--gold)}
+    .fav-btn.small{padding:7px 9px;font-size:14px}
+    .fav-note{color:var(--sub);font-size:12px;margin-top:6px}
+    .special-copy{max-width:980px;color:var(--sub)}
+    .special-highlight{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .favorite-hero{margin-top:10px;color:var(--sub)}
+    .light-actions .fav-inline{min-width:142px}
+    @media(max-width:980px){.artist-room-layout,.comic-reader-shell{grid-template-columns:1fr}.artist-room-meta{position:static}}
+
 </style>
 </head>
 <body>
@@ -239,8 +275,10 @@
     <a href="#top" class="brand"><span class="brand-mark">◫</span><span>코너의 미술관</span></a>
     <nav class="topnav">
       <a href="#wall">전시벽 미술관</a>
-      <a href="#halls">전시관</a>
+      <a href="#special">특별전</a>
       <a href="#artists">캐릭터</a>
+      <a href="#comics">만화 뷰어</a>
+      <a href="#favorites">보관함</a>
       <a href="#archive">전체 작품</a>
     </nav>
   </header>
@@ -303,10 +341,22 @@
       </div>
     </section>
 
+    <section id="special">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02 / MONTHLY SPOTLIGHT</div>
+          <h2 id="special-title">이달의 특별전</h2>
+          <p id="special-copy" class="special-copy">이번 달에 주목할 작품을 자동으로 모아 보여줍니다. 최근 업로드를 중심으로 엄선된 전시를 둘러보세요.</p>
+        </div>
+        <span class="pill" id="special-count">0개 선정</span>
+      </div>
+      <div id="special-grid" class="archive-grid"></div>
+    </section>
+
     <section id="artists">
       <div class="section-head">
         <div>
-          <div class="eyebrow">02 / CHARACTER VIEW</div>
+          <div class="eyebrow">03 / CHARACTER VIEW</div>
           <h2>캐릭터별로 보기</h2>
           <p>아래 카드를 선택하면 해당 사람이 업로드한 작품을 전체 작품 목록에서 모아볼 수 있습니다.</p>
         </div>
@@ -317,17 +367,73 @@
     <section id="halls">
       <div class="section-head">
         <div>
-          <div class="eyebrow">03 / EXHIBITION HALLS</div>
+          <div class="eyebrow">04 / EXHIBITION HALLS</div>
           <h2>전시관 둘러보기</h2>
         </div>
       </div>
       <div id="hall-grid" class="hall-grid"></div>
     </section>
 
+    <section id="comics">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05 / COMIC READER</div>
+          <h2>만화 전용 뷰어</h2>
+          <p>세로로 긴 만화를 회차 순서대로 읽을 수 있는 전용 뷰어입니다. 기본으로 ‘코너의 만화’ 채널 작품을 표시합니다.</p>
+        </div>
+        <div class="buttons">
+          <button class="btn" id="comic-prev">← 이전 화</button>
+          <button class="btn" id="comic-next">다음 화 →</button>
+          <button class="btn primary" id="comic-open" type="button">상세 보기로 열기</button>
+        </div>
+      </div>
+      <div class="comic-reader-shell">
+        <aside class="comic-side">
+          <label class="comic-label" for="comic-select">회차 선택</label>
+          <select id="comic-select"></select>
+          <div id="comic-episode-list" class="comic-episode-list"></div>
+        </aside>
+        <div class="comic-stage-shell">
+          <div class="status-line"><span id="comic-reader-status">만화를 고르는 중…</span></div>
+          <div id="comic-stage" class="comic-stage">
+            <img id="comic-reader-image" hidden alt="" />
+            <video id="comic-reader-video" hidden controls playsinline preload="metadata"></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="artist-room">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">06 / ARTIST ROOMS</div>
+          <h2>작가 개인 전시실</h2>
+          <p>선택한 작가가 직접 업로드한 작품만 모아서 볼 수 있는 개인 전시실입니다.</p>
+        </div>
+      </div>
+      <div id="artist-room-tabs" class="artist-room-tabs"></div>
+      <div class="artist-room-layout">
+        <aside id="artist-room-meta" class="artist-room-meta"></aside>
+        <div id="artist-room-grid" class="archive-grid"></div>
+      </div>
+    </section>
+
+    <section id="favorites">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">07 / MY COLLECTION</div>
+          <h2>나만의 작품 보관함</h2>
+          <p class="favorite-hero">작품 카드의 ♡ 버튼을 누르면 이 브라우저에 저장됩니다. 로그인 없이 나만의 컬렉션을 만들 수 있어요.</p>
+        </div>
+        <span class="pill" id="favorites-count">0개 저장</span>
+      </div>
+      <div id="favorites-grid" class="archive-grid"></div>
+    </section>
+
     <section id="archive">
       <div class="section-head">
         <div>
-          <div class="eyebrow">04 / ARCHIVE</div>
+          <div class="eyebrow">08 / ARCHIVE</div>
           <h2 id="collection-name">전체 작품</h2>
           <p>작품을 크게 보고 싶을 때를 위해 카드 크기를 넓혔습니다. 클릭하면 스크롤 가능한 상세 보기로 들어갑니다.</p>
         </div>
@@ -394,6 +500,7 @@
             <button id="fit-view" class="ghost-btn active">맞춤 보기</button>
             <button id="scroll-view" class="ghost-btn">원본 / 스크롤</button>
             <button id="download-artwork" type="button" class="ghost-btn download-art-btn">⬇ 이미지 다운로드</button>
+            <button id="favorite-artwork" type="button" class="ghost-btn fav-inline" aria-pressed="false">♡ 보관함 담기</button>
             <button id="close-lightbox" class="ghost-btn">닫기 ✕</button>
           </div>
         </div>
@@ -456,6 +563,7 @@
   const RAW=`https://raw.githubusercontent.com/${REPO}/main/`;
   const LS_KEY='cornerMuseumLocalTitleEdits';
   const LS_CHAR_KEY='cornerMuseumLocalCharacterTags';
+  const LS_FAV_KEY='cornerMuseumFavorites';
   const HALLS=[
     ['corner-art','코너의 미술관'],
     ['corner-war','코너의 전쟁기념관'],
@@ -492,7 +600,7 @@
     }
     return author(a)===choice;
   };
-  let artworks=[], wallArtworks=[], tags={}, overrides={}, localEdits={}, localTags={}, current=[], viewerList=[], viewerIndex=0, visibleCount=12, wallVisibleCount=28, wallLoading=false, suppressClick=false;
+  let artworks=[], wallArtworks=[], tags={}, overrides={}, localEdits={}, localTags={}, current=[], viewerList=[], viewerIndex=0, visibleCount=12, wallVisibleCount=28, wallLoading=false, suppressClick=false, favoriteIds=[], selectedArtistRoom='corner', selectedComicId='', specialArtworks=[];
 
   function loadLocalEdits(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'{}')}catch(_){return {}}}
   function saveLocalEdits(){localStorage.setItem(LS_KEY, JSON.stringify(localEdits))}
@@ -505,6 +613,23 @@
     const t=tags[aid];
     const arr=Array.isArray(t)?t:(t&&Array.isArray(t.characters)?t.characters:[]);
     return arr.filter(id=>CHARS.some(c=>c.id===id));
+  }
+  function loadFavorites(){try{const raw=JSON.parse(localStorage.getItem(LS_FAV_KEY)||'[]');return Array.isArray(raw)?raw.map(v=>String(v)):[]}catch(_){return []}}
+  function saveFavorites(){try{localStorage.setItem(LS_FAV_KEY,JSON.stringify(favoriteIds))}catch(_){}}
+  function isFavorite(id){return favoriteIds.includes(String(id))}
+  function favoriteButtonHTML(id,small='small'){const active=isFavorite(id);return `<button type="button" class="fav-btn ${small} ${active?'active':''}" data-fav="${esc(id)}" aria-pressed="${String(active)}" aria-label="${active?'보관함에서 제거':'보관함에 저장'}">${active?'♥':'♡'}</button>`}
+  function favoriteArtworks(){return artworks.filter(a=>isFavorite(a.id))}
+  function toggleFavorite(id){
+    id=String(id);
+    if(isFavorite(id)) favoriteIds=favoriteIds.filter(v=>v!==id);
+    else favoriteIds=[id,...favoriteIds.filter(v=>v!==id)];
+    saveFavorites();
+    renderFavorites();
+    renderSpecialExhibition();
+    renderArtistRoom();
+    updateWallSelection();
+    renderArchive(false);
+    if($('lightbox').classList.contains('open')) updateLightbox();
   }
   let avatarRevisions={};
   function avatarHTML(c){
@@ -526,10 +651,78 @@
     return `<div class="frame-media"><img loading="lazy" decoding="async" src="${esc(url(src))}" alt="${esc(displayTitle(a))}"></div>`;
   }
   function frameHTML(a){return `<div class="frame-wrap"><div class="frame-inner">${mediaHTML(a)}</div></div>`}
-  function wallCard(a){return `<article class="wall-piece" tabindex="0" role="button" data-id="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 보기">${frameHTML(a)}<div class="wall-caption"><strong>${esc(displayTitle(a))}</strong><br><span>${esc(author(a))}</span></div><button type="button" class="wall-open" data-open="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 확대 보기">확대 보기 ↗</button></article>`}
+  function wallCard(a){return `<article class="wall-piece" tabindex="0" role="button" data-id="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 보기">${favoriteButtonHTML(a.id)}${frameHTML(a)}<div class="wall-caption"><strong>${esc(displayTitle(a))}</strong><br><span>${esc(author(a))}</span></div><button type="button" class="wall-open" data-open="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 확대 보기">확대 보기 ↗</button></article>`}
   function archiveCard(a){
     const cs=charsOf(a); const charText=cs.length?cs.map(prettyChar).join(', '):'캐릭터 미분류';
-    return `<article class="art-card" tabindex="0" role="button" data-id="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 보기">${frameHTML(a)}<div class="art-meta"><h3>${esc(displayTitle(a))}</h3><div class="sub">${esc(author(a))} · ${esc(nameHall(a.category))} · ${isVideo(a)?'비디오':'이미지'}</div><div class="desc">${esc(a.description || charText)}</div></div></article>`;
+    return `<article class="art-card" tabindex="0" role="button" data-id="${esc(a.id)}" aria-label="${esc(displayTitle(a))} 보기">${favoriteButtonHTML(a.id)}${frameHTML(a)}<div class="art-meta"><h3>${esc(displayTitle(a))}</h3><div class="sub">${esc(author(a))} · ${esc(nameHall(a.category))} · ${isVideo(a)?'비디오':'이미지'}</div><div class="desc">${esc(a.description || charText)}</div></div></article>`;
+  }
+  function monthPicks(){
+    const now=new Date();
+    const sameMonth=artworks.filter(a=>{const d=new Date(a.createdAt); return Number.isFinite(d.getTime()) && d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth();});
+    const picks=sameMonth.slice(0,8);
+    if(picks.length<8){
+      artworks.forEach(a=>{ if(picks.length<8 && !picks.includes(a)) picks.push(a); });
+    }
+    return picks;
+  }
+  function renderSpecialExhibition(){
+    const now=new Date();
+    specialArtworks=monthPicks();
+    $('special-title').textContent=`${now.getMonth()+1}월의 특별전`;
+    $('special-copy').textContent=specialArtworks.length ? `최근 업로드와 이달 등록 작품을 중심으로 ${specialArtworks.length}점을 엄선했습니다. 작품을 클릭하면 바로 크게 감상할 수 있어요.` : '아직 특별전에 등록된 작품이 없습니다.';
+    $('special-count').textContent=`${specialArtworks.length}개 선정`;
+    $('special-grid').innerHTML=specialArtworks.length ? specialArtworks.map(archiveCard).join('') : '<div class="empty">특별전에 표시할 작품이 아직 없습니다.</div>';
+  }
+  function comicWorks(){
+    return artworks.filter(a=>a.category==='corner-comics');
+  }
+  function renderComicReader(reset=false){
+    const list=comicWorks();
+    const select=$('comic-select');
+    const stage=$('comic-stage');
+    const img=$('comic-reader-image');
+    const vid=$('comic-reader-video');
+    if(!list.length){
+      select.innerHTML='<option>등록된 만화가 없습니다</option>';
+      $('comic-episode-list').innerHTML='';
+      $('comic-reader-status').textContent='코너의 만화 채널에 작품이 아직 없습니다.';
+      img.hidden=true; vid.hidden=true; return;
+    }
+    if(reset || !list.some(a=>String(a.id)===String(selectedComicId))) selectedComicId=String(list[0].id);
+    select.innerHTML=list.map((a,i)=>`<option value="${esc(a.id)}">${i+1}. ${esc(displayTitle(a))}</option>`).join('');
+    select.value=selectedComicId;
+    $('comic-episode-list').innerHTML=list.map((a,i)=>`<button type="button" class="comic-episode ${String(a.id)===String(selectedComicId)?'active':''}" data-comic-id="${esc(a.id)}"><strong>${i+1}. ${esc(displayTitle(a))}</strong><span>${esc(author(a))} · ${esc(fmtDate(a.createdAt))}</span></button>`).join('');
+    const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId)));
+    const currentComic=list[idx];
+    $('comic-reader-status').textContent=`${idx+1} / ${list.length}화 · 휠로 아래까지 읽을 수 있어요.`;
+    stage.scrollTop=0;
+    if(isVideo(currentComic)){
+      img.hidden=true; img.removeAttribute('src');
+      vid.hidden=false; vid.src=url(mediaPath(currentComic.media||currentComic.image));
+      const post=posterPath(currentComic.poster||currentComic.thumbnail); if(post) vid.poster=url(post); else vid.removeAttribute('poster');
+      vid.load();
+    }else{
+      vid.pause(); vid.hidden=true; vid.removeAttribute('src'); vid.load();
+      img.hidden=false; img.src=url(mediaPath(currentComic.media||currentComic.image)); img.alt=displayTitle(currentComic);
+    }
+  }
+  function artistWorks(charId){
+    const c=CHARS.find(v=>v.id===charId); if(!c) return [];
+    return artworks.filter(a=>uploadedBy(a,c));
+  }
+  function renderArtistRoom(){
+    $('artist-room-tabs').innerHTML=CHARS.map(c=>`<button type="button" class="artist-room-tab ${selectedArtistRoom===c.id?'active':''}" data-room-char="${esc(c.id)}">${c.symbol} ${esc(c.name)}</button>`).join('');
+    const c=CHARS.find(v=>v.id===selectedArtistRoom) || CHARS[0];
+    if(!c)return;
+    const list=artistWorks(c.id);
+    const halls=[...new Set(list.map(a=>a.category))];
+    $('artist-room-meta').innerHTML=`<div class="eyebrow">PERSONAL EXHIBITION</div><div class="artist-room-head">${avatarHTML(c)}<div><b>${esc(c.name)}</b><div class="sub">직접 업로드한 작품만 모아보는 전시실</div></div></div><div class="mini-stats"><div class="mini-stat"><strong>${list.length}</strong><span>총 업로드 작품</span></div><div class="mini-stat"><strong>${list.filter(isVideo).length}</strong><span>영상 작품</span></div><div class="mini-stat"><strong>${halls.length}</strong><span>참여 전시관</span></div><div class="mini-stat"><strong>${list.filter(a=>charsOf(a).includes(c.id)).length}</strong><span>${esc(c.name)} 등장 작품</span></div></div><div class="buttons"><button type="button" class="btn primary" data-room-filter="uid:${esc(c.uid)}">전체 작품 필터로 보기</button></div><div class="fav-note">최근 업로드순으로 12작품까지 표시됩니다.</div>`;
+    $('artist-room-grid').innerHTML=list.length ? list.slice(0,12).map(archiveCard).join('') : '<div class="empty">이 작가가 직접 업로드한 작품이 아직 없습니다.</div>';
+  }
+  function renderFavorites(){
+    const list=favoriteArtworks();
+    $('favorites-count').textContent=`${list.length}개 저장`;
+    $('favorites-grid').innerHTML=list.length ? list.map(archiveCard).join('') : '<div class="empty">아직 담아 둔 작품이 없습니다. 카드 오른쪽 위의 ♡ 버튼으로 보관함에 추가해 보세요.</div>';
   }
 
   async function getJson(paths,required=false){
@@ -756,7 +949,7 @@
     saveLocalEdits();
     $('stat-edit').textContent=(Object.keys(overrides).length + Object.keys(localEdits).length).toLocaleString('ko-KR');
     msg.textContent='현재 브라우저에서 즉시 적용되었어요. GitHub 없이 여기서 끝나도 됩니다.'; msg.classList.add('ok');
-    updateLightbox(); updateWallSelection(); renderArchive(false);
+    updateLightbox(); updateWallSelection(); renderArchive(false); renderSpecialExhibition(); renderComicReader(); renderArtistRoom(); renderFavorites();
   }
 
   function saveCharacterLocal(){
@@ -766,7 +959,7 @@
     try{localStorage.setItem(LS_CHAR_KEY,JSON.stringify(localTags))}catch(e){$('character-save-status').textContent='브라우저 저장소 접근이 차단되어 저장되지 않았습니다.';return}
     $('character-save-status').textContent='이 브라우저의 캐릭터 분류가 반영됐어요. 전체 방문자에게 공개되지는 않습니다.';
     $('detail-meta').textContent=`업로드: ${fmtDate(a.createdAt)}\n캐릭터: ${(charsOf(a).map(prettyChar).join(', ')||'미분류')}`;
-    initStaticUI();updateWallSelection();renderArchive(false);
+    initStaticUI();updateWallSelection();renderArchive(false);renderSpecialExhibition();renderComicReader();renderArtistRoom();renderFavorites();
   }
 
   function submitGitHub(){
@@ -979,6 +1172,10 @@
     $('detail-desc').textContent=a.description || '설명이 없는 작품입니다.';
     $('download-artwork').textContent=isVideo(a)?'⬇ 영상 다운로드':'⬇ 이미지 다운로드';
     $('download-status').textContent='';
+    const favBtn=$('favorite-artwork');
+    favBtn.textContent=isFavorite(a.id)?'♥ 보관함 저장됨':'♡ 보관함 담기';
+    favBtn.classList.toggle('active',isFavorite(a.id));
+    favBtn.setAttribute('aria-pressed',String(isFavorite(a.id)));
     $('character-picker').innerHTML=CHARS.map(c=>`<label><input type="checkbox" value="${c.id}" ${charsOf(a).includes(c.id)?'checked':''}>${c.symbol} ${esc(c.name)}</label>`).join('');
     $('character-save-status').textContent='캐릭터와 업로더는 별도입니다. 여기서 저장한 분류는 이 브라우저에서만 유지됩니다.';
     const edit=mergedEdit(String(a.id));
@@ -999,8 +1196,9 @@
 
   function attachClicks(containerId,listGetter){
     const el=$(containerId);
-    el.addEventListener('click',e=>{ if(suppressClick) return; const card=e.target.closest('[data-id]'); if(card) openLightbox(listGetter(),card.dataset.id); });
-    el.addEventListener('keydown',e=>{ const card=e.target.closest('[data-id]'); if(card && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); openLightbox(listGetter(),card.dataset.id); } });
+    if(!el)return;
+    el.addEventListener('click',e=>{ if(suppressClick || e.target.closest('[data-fav]')) return; const card=e.target.closest('[data-id]'); if(card) openLightbox(listGetter(),card.dataset.id); });
+    el.addEventListener('keydown',e=>{ const card=e.target.closest('[data-id]'); if(card && (e.key==='Enter'||e.key===' ')){ if(e.target.closest('[data-fav]')) return; e.preventDefault(); openLightbox(listGetter(),card.dataset.id); } });
   }
 
   function enableDragScroll(el){
@@ -1042,8 +1240,17 @@
 
   function bindUI(){
     const wallEl=$('wall-track');
+    document.addEventListener('click',e=>{
+      const fav=e.target.closest('[data-fav]');
+      if(fav){ e.preventDefault(); e.stopPropagation(); toggleFavorite(fav.dataset.fav); }
+      const roomFilter=e.target.closest('[data-room-filter]');
+      if(roomFilter){
+        $('search').value=''; $('hall-filter').value='all'; $('character-filter').value='all'; $('author-filter').value=roomFilter.dataset.roomFilter; $('type-filter').value='all'; $('sort-filter').value='latest';
+        renderArchive(); $('archive').scrollIntoView({behavior:'smooth',block:'start'});
+      }
+    });
     wallEl.addEventListener('click',e=>{
-      if(suppressClick)return;
+      if(suppressClick || e.target.closest('[data-fav]'))return;
       const c=e.target.closest('.wall-piece[data-id]');
       if(c)openLightbox(wallArtworks,c.dataset.id);
     });
@@ -1053,6 +1260,9 @@
       if(c){e.preventDefault();openLightbox(wallArtworks,c.dataset.id)}
     });
     attachClicks('archive-grid',()=>current);
+    attachClicks('special-grid',()=>specialArtworks);
+    attachClicks('artist-room-grid',()=>artistWorks(selectedArtistRoom));
+    attachClicks('favorites-grid',()=>favoriteArtworks());
     enableDragScroll($('wall-track'));
     // Capture wheel input for EVERY part of the museum wall, including its
     // upper instruction strip, artwork images and decorative overlays.
@@ -1089,6 +1299,7 @@
     $('artist-grid').addEventListener('click',e=>{
       const b=e.target.closest('[data-char]'); if(!b) return;
       const selected=CHARS.find(c=>c.id===b.dataset.char); if(!selected) return;
+      selectedArtistRoom=selected.id; renderArtistRoom();
       $('search').value='';
       $('hall-filter').value='all';
       $('character-filter').value='all';
@@ -1098,6 +1309,13 @@
       renderArchive();
       $('archive').scrollIntoView({behavior:'smooth',block:'start'});
     });
+    $('artist-room-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-room-char]'); if(!b) return; selectedArtistRoom=b.dataset.roomChar; renderArtistRoom(); });
+    $('comic-select').addEventListener('change',e=>{ selectedComicId=e.target.value; renderComicReader(); });
+    $('comic-episode-list').addEventListener('click',e=>{ const b=e.target.closest('[data-comic-id]'); if(!b) return; selectedComicId=b.dataset.comicId; renderComicReader(); });
+    $('comic-prev').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx-1+list.length)%list.length].id); renderComicReader(); });
+    $('comic-next').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; const idx=Math.max(0,list.findIndex(a=>String(a.id)===String(selectedComicId))); selectedComicId=String(list[(idx+1)%list.length].id); renderComicReader(); });
+    $('comic-open').addEventListener('click',()=>{ const list=comicWorks(); if(!list.length) return; openLightbox(list,selectedComicId); });
+    $('favorite-artwork').addEventListener('click',()=>{ const a=viewerList[viewerIndex]; if(a) toggleFavorite(a.id); });
     ['search','hall-filter','character-filter','author-filter','type-filter','sort-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>renderArchive()));
     $('clear').addEventListener('click',()=>{ $('search').value=''; $('hall-filter').value='all'; $('character-filter').value='all'; $('author-filter').value='all'; $('type-filter').value='all'; $('sort-filter').value='latest'; renderArchive(); });
     $('load-more').addEventListener('click',()=>{ visibleCount+=12; renderArchive(false); });
@@ -1132,6 +1350,7 @@
 
   async function boot(){
     localEdits=loadLocalEdits();
+    favoriteIds=loadFavorites();
     try{localTags=JSON.parse(localStorage.getItem(LS_CHAR_KEY)||'{}')}catch(_){localTags={}}
     const ts=Date.now();
     try{
