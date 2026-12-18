@@ -1527,7 +1527,7 @@
       overrides=(overrideData && typeof overrideData==='object')?overrideData:{};
       artworks=(Array.isArray(data.artworks)?data.artworks:[]).filter(a=>a && mediaPath(a.media||a.image));
       artworks.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-      initStaticUI(); updateWallFilterChoices(); renderArchive(); bindUI(); initializeAutoTour();
+      initStaticUI(); updateWallFilterChoices(); renderSpecialExhibition(); renderComicReader(true); renderArtistRoom(); renderFavorites(); renderArchive(); bindUI(); initializeAutoTour();
       $('diag-mini').textContent=`작품 ${artworks.length}개 로드 완료`;
       $('diag-text').textContent=`작품 ${artworks.length}개, 비디오 ${artworks.filter(isVideo).length}개, 캐릭터 태그 ${Object.keys(tags).length}개, 서버 제목 수정 ${Object.keys(overrides).length}건, 로컬 제목 수정 ${Object.keys(localEdits).length}건을 불러왔습니다.`;
     }catch(e){
