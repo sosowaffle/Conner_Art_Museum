@@ -1,7 +1,39 @@
 {
   "demo": false,
-  "updatedAt": "2026-12-24T00:05:58.880070+00:00",
+  "updatedAt": "2026-12-24T23:29:26.622239+00:00",
   "artworks": [
+    {
+      "id": "1535725889361420348-1585778636294856865-1585778635791409222",
+      "title": "우후~",
+      "description": "",
+      "authorId": "corner",
+      "authorName": "심심한 코너",
+      "uploaderId": "397722270891769858",
+      "uploaderName": "Connor",
+      "category": "corner-hehe",
+      "channelName": "코너의_으흐흐관",
+      "createdAt": "2026-12-24T21:58:09.235000+00:00",
+      "mediaType": "image",
+      "media": "assets/artworks/1535725889361420348-1585778636294856865-1585778635791409222.png",
+      "image": "assets/artworks/1535725889361420348-1585778636294856865-1585778635791409222.png",
+      "messageUrl": ""
+    },
+    {
+      "id": "1535725889361420348-1585775256574890094-1585775256285749279",
+      "title": "chatgpt의 한계",
+      "description": "",
+      "authorId": "corner",
+      "authorName": "심심한 코너",
+      "uploaderId": "397722270891769858",
+      "uploaderName": "Connor",
+      "category": "corner-hehe",
+      "channelName": "코너의_으흐흐관",
+      "createdAt": "2026-12-24T21:44:43.447000+00:00",
+      "mediaType": "image",
+      "media": "assets/artworks/1535725889361420348-1585775256574890094-1585775256285749279.png",
+      "image": "assets/artworks/1535725889361420348-1585775256574890094-1585775256285749279.png",
+      "messageUrl": ""
+    },
     {
       "id": "1535642301907345448-1585386941048946769-1585386940721664162",
       "title": "비행와플",
